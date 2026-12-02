@@ -14,6 +14,20 @@ Translations
 
 The Question has been translated into Arabic with an RTL layout.
 
+.. _renpy-8.6.3:
+
+8.6.3
+=====
+
+Fixes
+-----
+
+A screen that rapidly restarts interactions no longer starves the interface from receiving mouse motion events.
+
+The ``scope`` property of the screen language :ref:`text <sl-text>` and :ref:`textbutton <sl-textbutton>` statements
+supplies additional variables for interpolation, instead of being ignored.
+
+
 .. _renpy-8.6.2:
 
 8.6.2
@@ -351,6 +365,12 @@ The interpretation of Bezier curves in Live2D has been changed to match the Card
 which is consistent with the Live2D SDK. This behavior can be changed with the `old_beziers` parameter to the :func:`Live2D`
 displayable, or with the :var:`config.live2d_old_beziers` variable, and the old interpretation is used in games that
 declare compatibility with Ren'Py 8.5 or earlier. See the :ref:`incompatible changes <incompatible-8.6.0>`.
+
+Ren'Py now supports Live2D :ref:`physics files <live2d-physics>`, which make parts of a model like hair and clothing
+swing in response to its motions. This can be controlled with the `physics` argument to :func:`Live2D`, or by default
+with the :var:`config.live2d_physics` variable, and is disabled by default in games that declare compatibility with
+Ren'Py 8.5 or earlier.
+See the :ref:`incompatible changes <incompatible-8.6.0>`.
 
 Live2D clipping masks are now cropped to the bounds of their geometry, which uses less texture memory. This can be
 disabled with the :var:`config.live2d_mask_clipping` variable.
