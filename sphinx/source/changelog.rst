@@ -27,6 +27,32 @@ A screen that rapidly restarts interactions no longer starves the interface from
 The ``scope`` property of the screen language :ref:`text <sl-text>` and :ref:`textbutton <sl-textbutton>` statements
 supplies additional variables for interpolation, instead of being ignored.
 
+On 64-bit Windows, :func:`renpy.get_sdl_window_pointer` returns the full window pointer, instead of one truncated to
+32 bits that could crash when passed to SDL.
+
+Idle CPU usage no longer grows each time the game is reloaded, the language changes, or
+:func:`gui.rebuild` is called. Each of these left an extra text-to-speech backend running.
+
+Changing the language correctly re-applies :var:`config.tts_substitutions`.
+
+
+.. _renpy-8.7.0:
+
+8.7.0
+=====
+
+Performance
+-----------
+
+Rendering to a texture, which Ren'Py does for meshes, many shaders, and :tpref:`mesh` transforms, is faster,
+especially on mobile devices:
+
+* Where the graphics driver allows it, Ren'Py draws directly into the texture, rather than drawing elsewhere and
+  copying the result into the texture.
+* Textures that are rendered to are reused from frame to frame, instead of being created again each frame.
+* When the graphics driver supports it, Ren'Py tells the driver it can discard the contents of depth buffers once
+  drawing is done, which saves memory bandwidth on mobile GPUs.
+
 
 .. _renpy-8.6.2:
 
