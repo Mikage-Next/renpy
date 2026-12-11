@@ -4,38 +4,6 @@ Changelog (Ren'Py 7.x-)
 
 *There is also a list of* :doc:`incompatible changes <incompatible>`
 
-.. _renpy-8.6.3:
-
-8.6.3
-=====
-
-Translations
-------------
-
-The Question has been translated into Arabic with an RTL layout.
-
-.. _renpy-8.6.3:
-
-8.6.3
-=====
-
-Fixes
------
-
-A screen that rapidly restarts interactions no longer starves the interface from receiving mouse motion events.
-
-The ``scope`` property of the screen language :ref:`text <sl-text>` and :ref:`textbutton <sl-textbutton>` statements
-supplies additional variables for interpolation, instead of being ignored.
-
-On 64-bit Windows, :func:`renpy.get_sdl_window_pointer` returns the full window pointer, instead of one truncated to
-32 bits that could crash when passed to SDL.
-
-Idle CPU usage no longer grows each time the game is reloaded, the language changes, or
-:func:`gui.rebuild` is called. Each of these left an extra text-to-speech backend running.
-
-Changing the language correctly re-applies :var:`config.tts_substitutions`.
-
-
 .. _renpy-8.7.0:
 
 8.7.0
@@ -53,6 +21,51 @@ especially on mobile devices:
 * When the graphics driver supports it, Ren'Py tells the driver it can discard the contents of depth buffers once
   drawing is done, which saves memory bandwidth on mobile GPUs.
 
+Other Changes
+-------------
+
+Reading a configuration variable that doesn't exist, or setting one after init, raises an AttributeError. So
+``getattr(config, name, default)`` returns the default and ``hasattr(config, name)`` returns False, instead of
+raising an error. When the name is misspelled, the error message suggests the closest documented configuration
+variable.
+
+Ren'Py includes an implementation of ML-DSA-65, a public-key signature algorithm designed to resist attacks by
+quantum computers, for use by future versions of features that sign data.
+
+.. _renpy-8.6.3:
+
+8.6.3
+=====
+
+Fixes
+-----
+
+A screen that rapidly restarts interactions no longer starves the interface from receiving mouse motion events.
+
+The cursor drawn by :var:`config.mouse_displayable`, and the hover state of buttons, keep up with the mouse while other
+parts of the screen are animating, instead of lagging a frame or more behind it.
+
+The ``scope`` property of the screen language :ref:`text <sl-text>` and :ref:`textbutton <sl-textbutton>` statements
+supplies additional variables for interpolation, instead of being ignored.
+
+On 64-bit Windows, :func:`renpy.get_sdl_window_pointer` returns the full window pointer, instead of one truncated to
+32 bits that could crash when passed to SDL.
+
+Idle CPU usage no longer grows each time the game is reloaded, the language changes, or
+:func:`gui.rebuild` is called. Each of these left an extra text-to-speech backend running.
+
+Changing the language correctly re-applies :var:`config.tts_substitutions`.
+
+Other Changes
+-------------
+
+Ren'Py includes an implementation of ML-DSA-65, a public-key signature algorithm designed to resist attacks by
+quantum computers, for use by future versions of features that sign data.
+
+Translations
+------------
+
+The Question has been translated into Arabic with an RTL layout.
 
 .. _renpy-8.6.2:
 
