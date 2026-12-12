@@ -1,6 +1,6 @@
 # CPython 3.12 built-in modules for Mikage's iOS Ren'Py runtime: renpy-build's
-# Python-3.12.8-Setup.stdlib rendered for iOS, without _ssl and _hashlib
-# (no OpenSSL; hashlib uses its built-in hashes).
+# Python-3.12.8-Setup.stdlib rendered for iOS. _ssl and _hashlib link the
+# OpenSSL from vcpkg.json.
 
 # Directories where library files get installed.
 # DESTLIB is for Python modules; MACHDESTLIB for shared libraries.
@@ -77,6 +77,9 @@ _multibytecodec -DPy_BUILD_CORE_BUILTIN cjkcodecs/multibytecodec.c
 _ctypes -DPy_BUILD_CORE_BUILTIN -DUSING_MALLOC_CLOSURE_DOT_C _ctypes/_ctypes.c _ctypes/callbacks.c _ctypes/callproc.c _ctypes/malloc_closure.c _ctypes/stgdict.c _ctypes/cfield.c -ldl -lffi -DHAVE_FFI_PREP_CIF_VAR -DHAVE_FFI_PREP_CLOSURE_LOC -DHAVE_FFI_CLOSURE_ALLOC
 
 _socket -DPy_BUILD_CORE_BUILTIN socketmodule.c -lm
+
+_ssl -DPy_BUILD_CORE_BUILTIN _ssl.c -lssl -lcrypto
+_hashlib -DPy_BUILD_CORE_BUILTIN _hashopenssl.c -lssl -lcrypto
 
 
 fcntl -DPy_BUILD_CORE_BUILTIN fcntlmodule.c

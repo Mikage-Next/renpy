@@ -24,6 +24,7 @@
     "libffi",
     "zlib",
     "bzip2",
-    "liblzma"
+    "liblzma",
+    "openssl"
   ]
 }

@@ -21,10 +21,12 @@ own desktop, Android or renpy-build builds.
 - `python/`: CPython 3.12 cross-build pieces for iOS, after renpy-build
   (`cross-darwin.diff` patches `configure` directly, so no autoreconf).
 - `pylib/`: pure-Python packages Ren'Py imports at startup, shipped next to
-  it: `six.py` 1.17.0 (MIT, unmodified from PyPI).
+  it: `six.py` 1.17.0 (MIT, unmodified from PyPI) and `certifi` 2026.11.20
+  (MPL-2.0, unmodified from PyPI, tests left out). Ren'Py verifies TLS with
+  certifi's bundle when truststore isn't there (`renpy/compat/ca.py`).
 
 Limits for now: one Ren'Py game per app launch (Python can't be restarted
-in a process), no Live2D, no `ssl` module.
+in a process), no Live2D.
 
 The only change outside this folder is `src/renpygl.h`, which takes GL ES
 types from MetalANGLE when `RENPY_MIKAGE` is defined.
