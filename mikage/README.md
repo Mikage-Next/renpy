@@ -28,5 +28,14 @@ own desktop, Android or renpy-build builds.
 Limits for now: one Ren'Py game per app launch (Python can't be restarted
 in a process), no Live2D.
 
-The only change outside this folder is `src/renpygl.h`, which takes GL ES
-types from MetalANGLE when `RENPY_MIKAGE` is defined.
+Changes outside this folder:
+
+- `src/renpygl.h` takes GL ES types from MetalANGLE when `RENPY_MIKAGE` is
+  defined.
+- Python 2 compatibility for games made before Ren'Py 8 (GPL-3.0-or-later,
+  marked "Mikage" in each file): `renpy/compat/mikage_py2.py` (new), with
+  hooks in `renpy/compat/fixes.py` (`except E, e:`, `exec` statements,
+  `ur""`), `renpy/importer.py` (the same fixes for the game's own `.py`
+  modules), `renpy/exports/loaderexports.py` (`renpy.file()` lines are text
+  for those games) and `renpy/__init__.py`. It also maps Python 2 module
+  names (`cPickle`, `StringIO`, `urllib2`, ...) to their Python 3 modules.

@@ -414,6 +414,7 @@ def import_all():
 
     import renpy.compat.fixes
     import renpy.compat.ca
+    import renpy.compat.mikage_py2  # Mikage: Python 2 game compatibility.
 
     import renpy.display
 

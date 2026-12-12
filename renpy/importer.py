@@ -317,7 +317,17 @@ class RenpyImporter(importlib.abc.MetaPathFinder, importlib.abc.InspectLoader):
         with renpy.loader.load(module_info.filename, tl=False) as f:
             source = f.read()
 
-        return self.source_to_code(source, module_info.filename)
+        # Mikage (GPL-3.0-or-later): retry modules written for Python 2 with
+        # renpy.compat.fixes, as script Python already is.
+        try:
+            return self.source_to_code(source, module_info.filename)
+        except SyntaxError:
+            try:
+                return renpy.compat.mikage_py2.compile_module(source, module_info.filename)
+            except Exception:
+                pass
+
+            raise
 
     def get_data(self, path: str):
         path = path.replace("\\", "/")

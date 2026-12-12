@@ -28,6 +28,8 @@ import token
 import io
 import ast
 
+from renpy.compat import mikage_py2  # Mikage
+
 
 def fix_octal_numbers(tokens: Iterator[tokenize.TokenInfo]):
     """
@@ -132,6 +134,9 @@ def fix_lines(tokens: Iterator[tokenize.TokenInfo]):
     def fix_line(line):
         line = fix_print(line)
         line = fix_raise(line)
+        # Mikage (GPL-3.0-or-later): more Python 2 statements, see renpy.compat.mikage_py2.
+        line = mikage_py2.fix_except(line)
+        line = mikage_py2.fix_exec(line)
         return line
 
     line: list[tokenize.TokenInfo] = []
@@ -176,6 +181,7 @@ def fix_tokens(source: str):
         tokens = fix_octal_numbers(tokens)
         tokens = fix_spaceship(tokens)
         tokens = fix_backtick_repr(tokens)
+        tokens = mikage_py2.fix_ur_strings(tokens)  # Mikage
 
         tokens = fix_lines(tokens)
 

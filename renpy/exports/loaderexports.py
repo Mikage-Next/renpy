@@ -103,8 +103,15 @@ def open_file(fn, encoding=None, directory=None):
 
     rv = renpy.loader.load(fn, directory=directory)
 
+    # Mikage (GPL-3.0-or-later): renpy.file(fn) in a game made before Ren'Py 8
+    # expects Python 2 str lines; give it text lines (renpy.compat.mikage_py2).
+    py2_lines = encoding is None and not renpy.config.open_file_encoding and renpy.compat.mikage_py2.python2_game()
+
     if encoding is None:
         encoding = renpy.config.open_file_encoding
+
+    if py2_lines:
+        return renpy.compat.mikage_py2.Py2LineReader(rv)
 
     rv = io.BufferedReader(rv)
 
