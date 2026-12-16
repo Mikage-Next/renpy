@@ -66,6 +66,7 @@ EARLY_CONFIG = {
     "name",
     "version",
     "save_token_keys",
+    "save_token_ecdsa",
     "check_conflicting_properties",
     "check_translate_none",
     "defer_tl_scripts",

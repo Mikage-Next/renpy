@@ -441,11 +441,7 @@ def main():
     game.persistent = renpy.persistent.init()
     game.preferences = game.persistent._preferences
 
-    for i in renpy.game.script.translator.default_translates:
-        if (i in renpy.game.persistent._seen_translates) or (
-            renpy.astsupport.hash64(i) in renpy.game.persistent._seen_translates
-        ):
-            renpy.game.seen_translates_count += 1
+    renpy.persistent.count_seen_translates()
 
     if game.persistent._virtual_size:
         renpy.config.screen_width, renpy.config.screen_height = game.persistent._virtual_size
@@ -462,6 +458,7 @@ def main():
         # Init save slots and save tokens.
         renpy.loadsave.init()
         renpy.savetoken.upgrade_all_savefiles()
+        renpy.savetoken.upgrade_all_savefiles_mldsa()
         log_clock("Loading save slot metadata")
 
         # Load persistent data from all save locations.
@@ -531,9 +528,18 @@ def main():
         renpy.loadsave.init()
         log_clock("Reloading save slot metadata")
 
+        # The save locations now include the directories init code added to config.extra_savedirs, such as the sync
+        # directory, so give the saves in them ML-DSA signatures too. Saves that already have them are skipped.
+        renpy.savetoken.upgrade_all_savefiles_mldsa()
+
         # The startup scans, including config.extra_savedirs added by init code, have now merged any pre-token
-        # persistent data. From here on, persistent data must carry a trusted signature.
-        renpy.savetoken.finish_upgrade()
+        # persistent data. If the one-time ML-DSA upgrade is under way, re-sign the persistent data in every location,
+        # and only record the upgrade as done if that worked.
+        # From here on, persistent data must carry a trusted signature.
+        if renpy.savetoken.mldsa_upgrade:
+            renpy.savetoken.finish_upgrade(record_mldsa=renpy.savetoken.resign_persistent())
+        else:
+            renpy.savetoken.finish_upgrade()
 
         # Check some environment variables.
         renpy.game.less_memory = "RENPY_LESS_MEMORY" in os.environ
