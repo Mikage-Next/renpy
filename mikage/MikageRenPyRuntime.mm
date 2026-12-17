@@ -61,6 +61,8 @@ constexpr int kStopGraceSteps = 600;
 constexpr Uint64 kPollBudgetNS = 10 * 1000 * 1000;
 // Start runs the engine until its window exists, for at most this long.
 constexpr Uint64 kStartLimitNS = 180ull * 1000 * 1000 * 1000;
+// A screenshot asked for before the game has drawn anything waits this long.
+constexpr Uint64 kScreenshotWaitMS = 3000;
 
 std::atomic<MikageRenPyLogCallback> logCallback{nullptr};
 std::mutex errorMutex;
@@ -87,6 +89,13 @@ uint32_t cachedControls = 0;
 // The game's size as last read, packed as width << 16 | height.
 bool gameSizeRequested = false;
 uint32_t cachedGameSize = 0;
+// A screenshot the host asked for. Main thread only.
+bool screenshotRequested = false;
+bool screenshotTaking = false;
+Uint64 screenshotRequestedAt = 0;
+std::string screenshotPath;
+MikageRenPyScreenshotCallback screenshotCallback = nullptr;
+void *screenshotContext = nullptr;
 
 bool stopRequested = false;
 bool stopPrepared = false;
@@ -368,6 +377,53 @@ long callSession(const char *name, const char *format = nullptr, int argument = 
     return value;
 }
 
+// Calls back the host's screenshot request, once, with its result.
+void finishScreenshot(bool saved)
+{
+    auto callback = screenshotCallback;
+    auto context = screenshotContext;
+    screenshotRequested = false;
+    screenshotPath.clear();
+    screenshotCallback = nullptr;
+    screenshotContext = nullptr;
+    if (callback)
+        callback(saved, context);
+}
+
+// Takes the host's screenshot, if one is pending. Called where the engine
+// asks for events: Ren'Py takes its own background screenshots at the same
+// point of its event loop, never in the middle of drawing a frame. Runs
+// whether or not the engine holds the GIL, and keeps any exception it had
+// raised. Before the game has drawn its first screen the request waits, for
+// a few seconds at most.
+void takePendingScreenshot()
+{
+    if (!screenshotRequested || screenshotTaking || !pythonInitialized || !isEngineContext() || stopRequested)
+        return;
+    screenshotTaking = true;
+    // 1 saved, -1 nothing drawn yet, 0 failed.
+    long saved = 0;
+    PyGILState_STATE gil = PyGILState_Ensure();
+    PyObject *engineException = PyErr_GetRaisedException();
+    if (PyObject *session = PyImport_ImportModule("mikage_session")) {
+        if (PyObject *result = PyObject_CallMethod(session, "screenshot", "s", screenshotPath.c_str())) {
+            if (PyLong_Check(result))
+                saved = PyLong_AsLong(result);
+            Py_DECREF(result);
+        }
+        Py_DECREF(session);
+    }
+    if (PyErr_Occurred())
+        takePythonError();
+    PyErr_Clear();
+    PyErr_SetRaisedException(engineException);
+    PyGILState_Release(gil);
+    screenshotTaking = false;
+    if (saved < 0 && SDL_GetTicks() - screenshotRequestedAt < kScreenshotWaitMS)
+        return;
+    finishScreenshot(saved > 0);
+}
+
 // Runs on the engine stack between engine steps. Commands become presses
 // of the keys mikage_session binds, so they run inside Ren'Py's own event
 // handling. The engine yields from inside `with nogil` blocks (swap, wait,
@@ -576,6 +632,8 @@ void finishSession(bool forced)
     cachedControls = 0;
     gameSizeRequested = false;
     cachedGameSize = 0;
+    if (screenshotRequested)
+        finishScreenshot(false);
     lastError = message;
     auto callback = completionCallback;
     auto context = callbackContext;
@@ -594,6 +652,7 @@ extern "C" bool MikageRenPyWaitEvent(SDL_Event *event)
     if (!isEngineContext())
         return SDL_WaitEvent(event);
     for (;;) {
+        takePendingScreenshot();
         if (SDL_PollEvent(event))
             return true;
         yieldFromEngine();
@@ -606,6 +665,7 @@ extern "C" bool MikageRenPyWaitEventTimeout(SDL_Event *event, Sint32 timeoutMS)
         return SDL_WaitEventTimeout(event, timeoutMS);
     const Uint64 deadline = timeoutMS < 0 ? 0 : SDL_GetTicks() + static_cast<Uint64>(timeoutMS);
     for (;;) {
+        takePendingScreenshot();
         if (SDL_PollEvent(event))
             return true;
         if (timeoutMS >= 0 && SDL_GetTicks() >= deadline)
@@ -616,8 +676,11 @@ extern "C" bool MikageRenPyWaitEventTimeout(SDL_Event *event, Sint32 timeoutMS)
 
 extern "C" bool MikageRenPyPollEvent(SDL_Event *event)
 {
-    if (isEngineContext() && SDL_GetTicksNS() - stepStartNS > kPollBudgetNS)
+    takePendingScreenshot();
+    if (isEngineContext() && SDL_GetTicksNS() - stepStartNS > kPollBudgetNS) {
         yieldFromEngine();
+        takePendingScreenshot();
+    }
     return SDL_PollEvent(event);
 }
 
@@ -827,6 +890,18 @@ extern "C" bool MikageRenPyRunCommand(int32_t command)
     if (!running || stopRequested || command < MikageRenPyCommandAuto || command > MikageRenPyCommandLoad)
         return false;
     pendingCommands.push_back(command);
+    return true;
+}
+
+extern "C" bool MikageRenPyTakeScreenshot(const char *path, MikageRenPyScreenshotCallback callback, void *context)
+{
+    if (!running || stopRequested || screenshotRequested || !path || !*path)
+        return false;
+    screenshotRequested = true;
+    screenshotRequestedAt = SDL_GetTicks();
+    screenshotPath = path;
+    screenshotCallback = callback;
+    screenshotContext = context;
     return true;
 }
 

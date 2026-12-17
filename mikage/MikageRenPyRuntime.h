@@ -126,6 +126,15 @@ typedef enum MikageRenPyControl {
     MikageRenPyControlCanLoad = 1 << 14,
 } MikageRenPyControl;
 bool MikageRenPyRunCommand(int32_t command);
+// Saves what the game shows as a PNG at `path` (Ren'Py's own screenshot:
+// the game's area at the drawable's resolution, without the host's
+// overlays or the bars around it). It is taken on a later step, once the
+// engine is back in its event loop, and `callback` is then called once on
+// the main thread, from inside a step, with whether the file was written.
+// It is also called, with false, if the game ends first. Returns false, and
+// never calls back, when no game runs or a screenshot is already pending.
+typedef void (*MikageRenPyScreenshotCallback)(bool saved, void *context);
+bool MikageRenPyTakeScreenshot(const char *path, MikageRenPyScreenshotCallback callback, void *context);
 // The controls as of the last step; each call asks for a fresh reading.
 uint32_t MikageRenPyGameControls(void);
 // Holds or releases a skip that, unlike the game's own Ctrl, also skips

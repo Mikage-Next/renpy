@@ -273,3 +273,26 @@ def game_size():
         return (width << 16) | height
     except Exception:
         return 0
+
+
+def screenshot(path):
+    """
+    Saves what the game shows as a PNG at `path`, with Ren'Py's own
+    screenshot: the last screen drawn again at the drawable's resolution.
+    Returns 1 when saved, -1 when nothing has been drawn yet, 0 on failure.
+    """
+
+    import renpy
+
+    interface = renpy.game.interface
+    surftree = getattr(interface, "surftree", None)
+    if interface is None or not interface.started or surftree is None:
+        return -1
+
+    try:
+        surface = renpy.display.draw.screenshot(surftree)
+        renpy.display.scale.image_save_unscaled(surface, path)
+        return 1
+    except Exception as e:
+        print("Mikage screenshot failed: %r" % (e,), file=sys.stderr)
+        return 0
