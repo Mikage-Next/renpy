@@ -21,6 +21,26 @@ especially on mobile devices:
 * When the graphics driver supports it, Ren'Py tells the driver it can discard the contents of depth buffers once
   drawing is done, which saves memory bandwidth on mobile GPUs.
 
+Repeatable Shader Parts
+-----------------------
+
+A shader part can be applied by more than one nested transform, with each transform supplying its own values for the
+part's uniforms, by passing the new `local` argument to :func:`renpy.register_shader`. The effects are applied in a
+single drawing operation, so it isn't necessary to use :tpref:`mesh` to combine them. See
+:ref:`repeatable-shader-parts`.
+
+A repeatable shader part can give ``vertex_first``, ``fragment_first``, ``vertex_last``, and ``fragment_last`` text,
+which runs before or after the text with a priority, one transform at a time. The ``_first`` text runs from the
+outermost transform to the innermost, and the ``_last`` text from the innermost to the outermost.
+
+Transform Inheritance
+---------------------
+
+A transform can choose which properties it inherits from the transform it replaces, with the new
+:ref:`inherit <inherit-atl-statement>` ATL statement or the `inherit` argument of :class:`Transform`. For example,
+``inherit zoom, matrixcolor`` keeps the old zoom and color while every other property starts at its default, and
+``inherit None`` inherits nothing.
+
 Other Changes
 -------------
 
@@ -70,6 +90,16 @@ Studio Code support.
 Fixes
 -----
 
+:func:`im.Blur` correctly blurs small images, and images cropped with :func:`im.Crop`, instead of reading and
+writing memory outside the image, which could crash the game or blur the wrong pixels. Very large blur radii are
+capped at 4096.
+
+Autosaves happen while something on screen animates every frame, such as a looping transform, a movie, or
+particles, instead of being skipped because their screenshot timed out.
+
+Each check for new events asks the operating system for input once, instead of asking again for every queued event,
+which could slow the game down during fast mouse or controller input.
+
 A screen that rapidly restarts interactions no longer starves the interface from receiving mouse motion events.
 
 The cursor drawn by :var:`config.mouse_displayable`, and the hover state of buttons, keep up with the mouse while other
@@ -85,6 +115,12 @@ Idle CPU usage no longer grows each time the game is reloaded, the language chan
 :func:`gui.rebuild` is called. Each of these left an extra text-to-speech backend running.
 
 Changing the language correctly re-applies :var:`config.tts_substitutions`.
+
+A :func:`Layer` that hasn't been shown can be rendered, such as with :func:`renpy.render_to_surface`, and displays the
+current contents of the layer, instead of raising an AttributeError.
+
+On the web, games with many script files load faster. While loading, Ren'Py yields to the browser at most about once
+every 15 milliseconds, instead of up to twice for every script file.
 
 :func:`renpy.invoke_in_new_context` restores dynamic variables when the function returns, instead of leaking them
 into the calling context, which could leave history recording off or overlays hidden after a yes/no prompt.
