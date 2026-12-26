@@ -33,6 +33,17 @@ A repeatable shader part can give ``vertex_first``, ``fragment_first``, ``vertex
 which runs before or after the text with a priority, one transform at a time. The ``_first`` text runs from the
 outermost transform to the innermost, and the ``_last`` text from the innermost to the outermost.
 
+Canvas
+------
+
+The new :class:`Canvas` displayable draws lines, rectangles, circles, ellipses, arcs, polygons, and bezier curves,
+filled or outlined, with antialiased edges that stay sharp when the canvas is zoomed. What is drawn on a canvas
+becomes a single mesh that the model-based renderer draws in one operation, with colors that can vary from point to
+point, a texture, or custom shaders that are given attributes the canvas declares. What has been drawn on one canvas
+can be stamped on another at many points, which makes drawing thousands of copies of a shape fast. Text and other
+displayables can be added to a canvas at points given in the coordinates its shapes are drawn in, to label a chart
+or diagram. See :ref:`canvas`.
+
 Transform Inheritance
 ---------------------
 
@@ -90,6 +101,31 @@ Studio Code support.
 Fixes
 -----
 
+:func:`FileSaveName` returns the save name with square-bracket interpolations removed, so the save and load screens
+of existing games show a save name that contains square brackets without the bracketed text, instead of interpolating
+it, which raised an error when the brackets did not name a variable. The save and load screens of new games call it with
+``brackets=True`` and show the result with ``substitute False``, so the whole save name is shown, and it is not
+translated there. See :ref:`incompatible-8.6.3`.
+
+Movies whose resolution changes partway through, as some VP8 and VP9 files do, play correctly, instead of showing
+corrupted frames or crashing. This affected movies shown with a mask, and movies not stored with 4:2:0 chroma
+subsampling.
+
+When self-voicing falls back to the system speech command, auto-forward and ``{nw}`` continue once speech ends.
+On Windows, lines containing quotes are spoken, and spoken text can't run commands. On Linux, lines starting with a
+dash are spoken.
+
+In a screen that contains ``transclude``, ``use screen as name`` assigns ``name`` when the screen is itself used
+with a block, instead of leaving it unset, which raised a NameError or picked up a variable of the same name.
+
+An undefined name used in a method of a class whose ``__getattr__`` raises something other than AttributeError is
+reported as a NameError, instead of the error report itself failing with that other exception.
+
+Fixed a crash that occasionally occured while stopping a movie.
+
+On the web, an audio file that can't be opened plays nothing, instead of freezing the browser tab. This affected
+browsers that use the wasm decoder (see :var:`config.webaudio_required_types`), such as Safari.
+
 :func:`im.Blur` correctly blurs small images, and images cropped with :func:`im.Crop`, instead of reading and
 writing memory outside the image, which could crash the game or blur the wrong pixels. Very large blur radii are
 capped at 4096.
@@ -121,6 +157,14 @@ current contents of the layer, instead of raising an AttributeError.
 
 On the web, games with many script files load faster. While loading, Ren'Py yields to the browser at most about once
 every 15 milliseconds, instead of up to twice for every script file.
+
+On the web, pinching a touchscreen zooms the page containing the game, and dragging with two fingers pans it,
+instead of the browser ignoring the gesture.
+
+A touch that the system cancels, such as one a web browser takes over to zoom the page, is not treated as a click,
+instead of activating the button under the finger or advancing dialogue. To detect this, the ``FINGERCANCELED``
+event is enabled by default, so the event methods of creator-defined displayables receive it. See
+:doc:`pygame_events`.
 
 :func:`renpy.invoke_in_new_context` restores dynamic variables when the function returns, instead of leaking them
 into the calling context, which could leave history recording off or overlays hidden after a yes/no prompt.
